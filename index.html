@@ -1643,85 +1643,207 @@
   }
 </style>
 
-<!-- COOKIE BANNER -->
-<div id="redclub-cookie-banner" role="dialog"
+
+<!-- REDCLUB - COOKIE CONSENT -->
+
+<style>
+  #rc-cookie {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999999;
+    background: #ffffff;
+    color: #171717;
+    border-top: 1px solid #e8e8e8;
+    box-shadow: 0 -5px 25px rgba(0,0,0,.08);
+    padding: 22px 5%;
+    font-family: inherit;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 35px;
+  }
+
+  #rc-cookie[hidden] {
+    display: none !important;
+  }
+
+  #rc-cookie .rc-content {
+    flex: 1;
+    max-width: 850px;
+  }
+
+  #rc-cookie .rc-heading {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    margin: 0 0 7px;
+    color: #171717;
+  }
+
+  #rc-cookie .rc-description {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #666666;
+    margin: 0;
+  }
+
+  #rc-cookie .rc-description a {
+    color: #171717;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  #rc-cookie .rc-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  #rc-cookie .rc-button {
+    min-width: 125px;
+    padding: 14px 23px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid #171717;
+    border-radius: 2px;
+    transition: background .2s, color .2s;
+  }
+
+  #rc-cookie .rc-reject {
+    background: #ffffff;
+    color: #171717;
+  }
+
+  #rc-cookie .rc-reject:hover {
+    background: #f3f3f3;
+  }
+
+  #rc-cookie .rc-accept {
+    background: #171717;
+    color: #ffffff;
+  }
+
+  #rc-cookie .rc-accept:hover {
+    background: #444444;
+  }
+
+  @media (max-width: 700px) {
+    #rc-cookie {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 17px;
+      padding: 22px 20px;
+    }
+
+    #rc-cookie .rc-heading {
+      font-size: 14px;
+    }
+
+    #rc-cookie .rc-description {
+      font-size: 12px;
+    }
+
+    #rc-cookie .rc-actions {
+      width: 100%;
+    }
+
+    #rc-cookie .rc-button {
+      flex: 1;
+      min-width: 0;
+      padding: 14px 8px;
+      font-size: 10px;
+    }
+  }
+</style>
+
+<div id="rc-cookie" role="dialog"
      aria-label="Preferenze cookie"
-     aria-modal="false"
-     aria-describedby="redclub-cookie-description">
+     aria-describedby="rc-cookie-description"
+     hidden>
 
-  <h3 class="cookie-title">
-    LA TUA PRIVACY, <span>LA NOSTRA PRIORITÀ.</span>
-  </h3>
+  <div class="rc-content">
+    <h3 class="rc-heading">La tua esperienza, la nostra attenzione.</h3>
 
-  <p class="cookie-description" id="redclub-cookie-description">
-    Utilizziamo cookie e strumenti di analisi per comprendere
-    come viene utilizzato il nostro sito e migliorare la tua
-    esperienza di navigazione. I dati raccolti sono destinati
-    alle nostre analisi interne.
-    Puoi scegliere liberamente se consentire o rifiutare
-    questi strumenti. Per maggiori informazioni consulta
-    la nostra <a href="/privacy-policy">Privacy Policy</a>.
-  </p>
+    <p class="rc-description" id="rc-cookie-description">
+      Utilizziamo cookie e strumenti di analisi per comprendere
+      come viene utilizzato il nostro sito e migliorare i nostri
+      servizi attraverso analisi interne.
+      Puoi accettare o rifiutare questi strumenti.
+      <a href="/privacy-policy">Privacy Policy</a>
+    </p>
+  </div>
 
-  <div class="cookie-buttons">
-    <button type="button"
-            class="cookie-btn cookie-reject"
-            onclick="redclubCookieChoice('rejected')">
-      RIFIUTA
+  <div class="rc-actions">
+    <button type="button" class="rc-button rc-reject"
+            id="rc-reject">
+      Rifiuta
     </button>
 
-    <button type="button"
-            class="cookie-btn cookie-accept"
-            onclick="redclubCookieChoice('accepted')">
-      ACCETTA
+    <button type="button" class="rc-button rc-accept"
+            id="rc-accept">
+      Accetta
     </button>
   </div>
 </div>
 
 <script>
 (function () {
-  const STORAGE_KEY = 'redclub_cookie_consent';
-  const banner = document.getElementById('redclub-cookie-banner');
+  const banner = document.getElementById('rc-cookie');
+  const storageKey = 'redclub_cookie_choice';
 
-  // Mostra il banner solo se non esiste già una scelta
-  const savedChoice = localStorage.getItem(STORAGE_KEY);
+  if (!banner) return;
 
-  if (!savedChoice) {
-    banner.classList.add('visible');
-  }
-
-  // Funzione per accettare o rifiutare
-  window.redclubCookieChoice = function(choice) {
-    if (choice !== 'accepted' && choice !== 'rejected') return;
-
-    localStorage.setItem(STORAGE_KEY, choice);
-
-    banner.classList.remove('visible');
-
-    if (choice === 'accepted') {
-      // Carica gli strumenti di analisi SOLO dopo il consenso.
-      window.loadRedclubAnalytics();
+  // Controlla se l'utente ha già effettuato una scelta
+  try {
+    if (localStorage.getItem(storageKey)) {
+      banner.hidden = true;
     } else {
-      // Nessuno strumento di analisi viene caricato.
-      console.log('Cookie analytics rifiutati.');
+      banner.hidden = false;
     }
-  };
-
-  // Punto di integrazione degli strumenti di analisi.
-  window.loadRedclubAnalytics = function() {
-    // INSERIRE QUI IL CODICE DEL VOSTRO SISTEMA DI ANALYTICS.
-    // Esempio: Google Analytics 4, se utilizzato.
-  };
-
-  // Funzione per riaprire le preferenze dal footer
-  window.openRedclubCookieSettings = function() {
-    banner.classList.add('visible');
-  };
-
-  // Se il consenso era già stato dato, carica gli analytics.
-  if (savedChoice === 'accepted') {
-    window.loadRedclubAnalytics();
+  } catch (e) {
+    banner.hidden = false;
   }
+
+  function saveChoice(choice) {
+
+    // NASCONDE IMMEDIATAMENTE IL BANNER
+    banner.hidden = true;
+
+    // Memorizza la scelta
+    try {
+      localStorage.setItem(storageKey, choice);
+    } catch (e) {
+      console.warn('Impossibile memorizzare la preferenza cookie.');
+    }
+
+    // Rende disponibile la scelta per gli altri script
+    window.redclubCookieConsent = choice;
+
+    // Evento personalizzato per eventuali integrazioni
+    window.dispatchEvent(
+      new CustomEvent('redclubCookieConsent', {
+        detail: { consent: choice }
+      })
+    );
+  }
+
+  document.getElementById('rc-accept').addEventListener('click', function () {
+    saveChoice('accepted');
+  });
+
+  document.getElementById('rc-reject').addEventListener('click', function () {
+    saveChoice('rejected');
+  });
+
 })();
 </script>
   </style>
